@@ -1354,7 +1354,8 @@ def _vol30_struct_tags(rows: list[dict]) -> list[dict]:
     1. 连续X日放量 / 连续X日缩量（X≥2，含当日）
     2. 今日放量+X% / 今日缩量-X%（较前一交易日，绝对值超过 10%）
     3. 突破前三日新高（当日成交额 > 前3日最高）
-    4. 近期大幅缩量（风险值 < -1；若当日已突破前三日新高则不出）
+    4. 近期大幅缩量（风险值 < -1；2026-11-28 定稿：若当日已突破前三日新高
+       → 无论风险值多负都不出；未突破前三日时，小幅放量仍可出）
     """
     amts = [float(r.get("amount_yi") or 0) for r in rows]
     i = len(amts) - 1
@@ -1390,7 +1391,7 @@ def _vol30_struct_tags(rows: list[dict]) -> list[dict]:
     if break_3d_high:
         tags.append({"text": "突破前三日新高", "cls": "ok"})
     risk = _vol_risk_value(amts, i)
-    # 当日量能已超前三日最高 → 无论风险值多负，不出「近期大幅缩量」
+    # 2026-11-28 定稿：突破前三日新高 → 豁免「近期大幅缩量」（无论风险值多负）
     if (
         risk is not None
         and risk < VOL_RISK_SHRINK
@@ -5902,7 +5903,7 @@ def render_html(ctx: dict) -> str:
     .mkt-env-pills .pill,
     .macro-bias-wrap .chart-tags .pill,
     .vol30-tags .pill {{ font-size: 13px; padding: 5px 11px; }}
-    /* 近30日量能标签：手机多 pill 单行横滑，不挤破/竖排 */
+    /* 2026-11-28 定稿：近30日量能标签手机单行横滑；桌面不变；禁止回潮竖排/挤破 */
     .vol20-tags.vol30-tags {{
       flex-wrap: nowrap;
       overflow-x: auto;
