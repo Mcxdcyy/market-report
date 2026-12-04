@@ -30,8 +30,13 @@ NEWS_FILE = BASE / "market_news.json"
 EVENT_CATALOG_FILE = BASE / "event_catalog.json"
 
 # 2026-11-26 用户暂关：页面不渲染模块4（未来2周·事件）/ 模块5（政策与公告）；
-# 日常生成也不再强制联网补 seed / 精选盘后。改回 True 即恢复五段。
+# 日常生成也不再强制联网补 seed / 精选盘后。改回 True 即恢复。
 SHOW_EVENT_AND_POST_MODULES = False
+
+# 2026-12-04 用户暂关：页面不渲染模块2（涨停板块逻辑）/ 模块3（资金深度介入·板块跟踪）；
+# 日常只更表头+模块1，跳过开盘啦涨停文案、资金认可度重算/核心个股、韭研 reason。
+# 改回 True 即恢复（须同时按原流程补文案与资金数据）。
+SHOW_SECTOR_AND_FUND_MODULES = False
 
 try:
     from trend_strength import (
@@ -4624,8 +4629,8 @@ def render_html(ctx: dict) -> str:
         )
 
     news = ctx["market_news"]
-    sectors = news["top_sectors"]
-    if sectors:
+    sectors = news["top_sectors"] if SHOW_SECTOR_AND_FUND_MODULES else []
+    if SHOW_SECTOR_AND_FUND_MODULES and sectors:
         def _sector_card_html(i: int, s: dict) -> str:
             cnt = int(s.get("count") or 0)
             # 当日涨停 <5：不写涨停数量、已持续天数标签
@@ -4663,22 +4668,99 @@ def render_html(ctx: dict) -> str:
             f'{"".join(_sector_card_html(i, s) for i, s in enumerate(sectors, 1))}'
             f"</div>"
         )
-    else:
+    elif SHOW_SECTOR_AND_FUND_MODULES:
         sector_block = '<div class="news-empty">暂无板块数据，请在 market_news.json 填写 top_sectors</div>'
-    post_summary = news.get("post_summary", "")
-    post_block = post_close_html(news["post_close"])
-
-    fwd_section_html, _ = render_fwd_section_html(
-        ctx.get("event_nodes") or [],
-        ctx.get("event_peak") or "",
-        ctx.get("dir_summary") or "",
-        ctx.get("rhythm") or "",
-        ctx.get("directions") or [],
-        ctx.get("as_of"),
-        sectors=sectors,
+    else:
+        sector_block = ""
+    post_summary = news.get("post_summary", "") if SHOW_EVENT_AND_POST_MODULES else ""
+    post_block = (
+        post_close_html(news["post_close"]) if SHOW_EVENT_AND_POST_MODULES else ""
     )
 
-    fund_recognition_html = render_fund_recognition_html(ctx.get("fund_recognition") or {})
+    if SHOW_EVENT_AND_POST_MODULES:
+        fwd_section_html, _ = render_fwd_section_html(
+            ctx.get("event_nodes") or [],
+            ctx.get("event_peak") or "",
+            ctx.get("dir_summary") or "",
+            ctx.get("rhythm") or "",
+            ctx.get("directions") or [],
+            ctx.get("as_of"),
+            sectors=sectors,
+        )
+    else:
+        fwd_section_html = ""
+
+    fund_recognition_html = (
+        render_fund_recognition_html(ctx.get("fund_recognition") or {})
+        if SHOW_SECTOR_AND_FUND_MODULES
+        else ""
+    )
+
+    if SHOW_SECTOR_AND_FUND_MODULES:
+        _sector_hint = (
+            f'<div class="news-empty" style="margin-top:10px">{news["hint"]}</div>'
+            if not news["has_data"]
+            else ""
+        )
+        _fund_sec = ""
+        if fund_recognition_html:
+            _fund_sec = f'''<div class="section" id="sec-fund">
+    <div class="section-head">
+      <div class="section-num">3</div>
+      <div class="section-title">资金深度介入 · 板块跟踪</div>
+      <div class="section-sub">{ctx.get('fund_range') or ctx['data_date']}</div>
+    </div>
+    {_module_sum_html("强势票占比高，也可能突然一下崩。——看核心票。", tone="tip")}
+    {fund_recognition_html}
+  </div>'''
+        sectors_and_fund_html = f'''<!-- 2 涨停板块逻辑（2026-11-26 与资金模块互换：紧接大盘） -->
+  <div class="section" id="sec-sectors">
+    <div class="section-head">
+      <div class="section-num">2</div>
+      <div class="section-title">涨停板块逻辑</div>
+    </div>
+    {sector_block}
+    {_sector_hint}
+    <div class="module-summary">P1：供需已变且后续仍可能有利好跟进，或超大国家级战略落地型；P2：单发事件，单发，短期仍可能有落地/涨价/新闻会议跟进；P3：单发事件，后续没有更大预期。</div>
+  </div>
+
+  <!-- 3 资金深度介入 · 板块跟踪（2026-11-19 标题改定；2026-11-26 与涨停互换为第3段；无符合条件柱图时整模块不显示） -->
+  {_fund_sec}'''
+    else:
+        sectors_and_fund_html = (
+            "<!-- 模块2/3 暂关（SHOW_SECTOR_AND_FUND_MODULES=False） -->"
+        )
+
+    if SHOW_EVENT_AND_POST_MODULES:
+        _post_sum = (
+            f'<div class="module-summary">{post_summary}</div>' if post_summary else ""
+        )
+        event_and_post_html = f'''<!-- 4 未来2周 · 事件与方向 -->
+  <div class="section" id="sec-event">
+    <div class="section-head">
+      <div class="section-num">4</div>
+      <div class="section-title">未来2周 · 事件与方向</div>
+      <div class="section-sub event-meta">
+        <span class="event-window">{ctx['event_window']}</span>
+        <span class="event-sync-note">{ctx['event_sync']}</span>
+      </div>
+    </div>
+    {fwd_section_html}
+  </div>
+
+  <!-- 5 政策与公告（置末；政策在前、公告/预告在后） -->
+  <div class="section" id="sec-post">
+    <div class="section-head">
+      <div class="section-num">5</div>
+      <div class="section-title">政策与公告</div>
+    </div>
+    {post_block}
+    {_post_sum}
+  </div>'''
+    else:
+        event_and_post_html = (
+            "<!-- 模块4/5 暂关（SHOW_EVENT_AND_POST_MODULES=False） -->"
+        )
 
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -6074,50 +6156,9 @@ def render_html(ctx: dict) -> str:
     {vol20_html}
   </div>
 
-  <!-- 2 涨停板块逻辑（2026-11-26 与资金模块互换：紧接大盘） -->
-  <div class="section" id="sec-sectors">
-    <div class="section-head">
-      <div class="section-num">2</div>
-      <div class="section-title">涨停板块逻辑</div>
-    </div>
-    {sector_block}
-    {f'<div class="news-empty" style="margin-top:10px">{news["hint"]}</div>' if not news["has_data"] else ''}
-    <div class="module-summary">P1：供需已变且后续仍可能有利好跟进，或超大国家级战略落地型；P2：单发事件，单发，短期仍可能有落地/涨价/新闻会议跟进；P3：单发事件，后续没有更大预期。</div>
-  </div>
+  {sectors_and_fund_html}
 
-  <!-- 3 资金深度介入 · 板块跟踪（2026-11-19 标题改定；2026-11-26 与涨停互换为第3段；无符合条件柱图时整模块不显示） -->
-  {f'''<div class="section" id="sec-fund">
-    <div class="section-head">
-      <div class="section-num">3</div>
-      <div class="section-title">资金深度介入 · 板块跟踪</div>
-      <div class="section-sub">{ctx.get('fund_range') or ctx['data_date']}</div>
-    </div>
-    {_module_sum_html("强势票占比高，也可能突然一下崩。——看核心票。", tone="tip")}
-    {fund_recognition_html}
-  </div>''' if fund_recognition_html else ''}
-
-  {f'''<!-- 4 未来2周 · 事件与方向 -->
-  <div class="section" id="sec-event">
-    <div class="section-head">
-      <div class="section-num">4</div>
-      <div class="section-title">未来2周 · 事件与方向</div>
-      <div class="section-sub event-meta">
-        <span class="event-window">{ctx['event_window']}</span>
-        <span class="event-sync-note">{ctx['event_sync']}</span>
-      </div>
-    </div>
-    {fwd_section_html}
-  </div>
-
-  <!-- 5 政策与公告（置末；政策在前、公告/预告在后） -->
-  <div class="section" id="sec-post">
-    <div class="section-head">
-      <div class="section-num">5</div>
-      <div class="section-title">政策与公告</div>
-    </div>
-    {post_block}
-    {f'<div class="module-summary">{post_summary}</div>' if post_summary else ''}
-  </div>''' if SHOW_EVENT_AND_POST_MODULES else '<!-- 模块4/5 暂关（SHOW_EVENT_AND_POST_MODULES=False） -->'}
+  {event_and_post_html}
 
   <div class="footer">生成于 {ctx['generated']}</div>
 </div>
@@ -7619,27 +7660,45 @@ def build_context(as_of: datetime | pd.Timestamp | date | None = None) -> dict:
     chase_sentiment = load_chase_sentiment_block(dt, latest_dt=latest_dt)
     index_downtrend = load_index_downtrend_block(dt, latest_dt=latest_dt)
     macro_bias = load_macro_bias_block(dt, latest_dt=latest_dt)
-    fund_recognition = load_fund_recognition_block(dt, latest_dt=latest_dt)
 
-    # 涨停板块核心并集依赖资金展示卡 → 先算 fund 再拼板块
-    market_news = load_market_news(dt, env_weak=env_weak, fund_block=fund_recognition)
-    news_raw = {}
-    if NEWS_FILE.exists():
-        try:
-            news_raw = json.loads(NEWS_FILE.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            news_raw = {}
-    if market_news["has_data"]:
-        n_post = len(market_news["post_close"])
-        st = market_news.get("curate_stats") or {}
-        pool_n = st.get("pool", n_post)
-        market_news["sector_summary"] = ""
-        market_news["post_summary"] = (
-            f"候选池 {pool_n} 条 → 精选 {n_post} 条" if pool_n or n_post else ""
-        )
+    if SHOW_SECTOR_AND_FUND_MODULES:
+        fund_recognition = load_fund_recognition_block(dt, latest_dt=latest_dt)
+        # 涨停板块核心并集依赖资金展示卡 → 先算 fund 再拼板块
+        market_news = load_market_news(dt, env_weak=env_weak, fund_block=fund_recognition)
+        news_raw = {}
+        if NEWS_FILE.exists():
+            try:
+                news_raw = json.loads(NEWS_FILE.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                news_raw = {}
+        if market_news["has_data"]:
+            n_post = len(market_news["post_close"])
+            st = market_news.get("curate_stats") or {}
+            pool_n = st.get("pool", n_post)
+            market_news["sector_summary"] = ""
+            market_news["post_summary"] = (
+                f"候选池 {pool_n} 条 → 精选 {n_post} 条" if pool_n or n_post else ""
+            )
+        else:
+            market_news["sector_summary"] = ""
+            market_news["post_summary"] = ""
     else:
-        market_news["sector_summary"] = ""
-        market_news["post_summary"] = ""
+        # 模块2/3暂关：跳过资金认可度重算、涨停并集/reason 硬校验
+        fund_recognition = {
+            "as_of": dt.strftime("%Y-%m-%d"),
+            "items": [],
+            "note": "模块暂关",
+        }
+        market_news = {
+            "top_sectors": [],
+            "post_close": [],
+            "curate_stats": {},
+            "has_data": False,
+            "hint": "",
+            "sector_summary": "",
+            "post_summary": "",
+        }
+        news_raw = {}
 
     if SHOW_EVENT_AND_POST_MODULES:
         event_window, event_nodes, event_sync = build_events_window(dt)
@@ -7650,7 +7709,11 @@ def build_context(as_of: datetime | pd.Timestamp | date | None = None) -> dict:
         # 模块4/5暂关：跳过事件库联网与研判摘要，避免无用请求拖垮生成
         event_window, event_nodes, event_sync = "", [], "模块暂关"
         directions, dir_summary, rhythm, event_peak = [], "", "", ""
-    if market_news["has_data"] and market_news["top_sectors"]:
+    if (
+        SHOW_SECTOR_AND_FUND_MODULES
+        and market_news["has_data"]
+        and market_news["top_sectors"]
+    ):
         market_news["top_sectors"] = enrich_sector_streaks(
             market_news["top_sectors"], dt, news_raw, df=None
         )
