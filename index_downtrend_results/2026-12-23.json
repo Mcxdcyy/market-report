@@ -1,0 +1,490 @@
+{
+  "schema": 4,
+  "as_of": "2026-12-23",
+  "series_days": 10,
+  "days": [
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-23"
+  ],
+  "primary": "daily_b",
+  "note": "主口径为日线下跌趋势（连续3日收盘<MA5且创3日低开灯；收盘>MA5为=（待次日确认），次日仍>MA5结束为-）。60分钟下跌通道仅在日线仍全非下跌时作前置预警。",
+  "b_regime": "部分",
+  "a_regime": "全下跌",
+  "early_warn": false,
+  "early_warn_text": "",
+  "fetched": "2026-12-23 16:57:50",
+  "indices": [
+    {
+      "name": "上证指数",
+      "symbol": "sh000001",
+      "label": "下跌",
+      "status": "down",
+      "risk_on": true,
+      "downtrend": true,
+      "pill": "bad",
+      "a_downtrend": true,
+      "a_status": "down",
+      "last_bar": "2026-12-23 15:00:00",
+      "last_close": 3578.627,
+      "series": [
+        {
+          "date": "2026-12-10",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 3652.71,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-11",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 3629.1,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-14",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 3632.59,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-15",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 3627.56,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-16",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 3622.14,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-17",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 3616.04,
+          "a_downtrend": true,
+          "a_status": "down"
+        },
+        {
+          "date": "2026-12-18",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 3619.74,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-21",
+          "status": "pending",
+          "label": "=",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 3624.26,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 3603.06,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 3578.63,
+          "a_downtrend": true,
+          "a_status": "down"
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "深成指",
+      "symbol": "sz399001",
+      "label": "-",
+      "status": "ok",
+      "risk_on": false,
+      "downtrend": false,
+      "pill": "ok",
+      "a_downtrend": true,
+      "a_status": "down",
+      "last_bar": "2026-12-23 15:00:00",
+      "last_close": 10437.285,
+      "series": [
+        {
+          "date": "2026-12-10",
+          "status": "pending",
+          "label": "=",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 10795.1,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-11",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 10684.36,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-14",
+          "status": "pending",
+          "label": "=",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 10748.88,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-15",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 10771.87,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-16",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 10806.19,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-17",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 10813.23,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-18",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 10722.55,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-21",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 10833.03,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 10621.37,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 10437.29,
+          "a_downtrend": true,
+          "a_status": "down"
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "创业板指数",
+      "symbol": "sz399006",
+      "label": "-",
+      "status": "ok",
+      "risk_on": false,
+      "downtrend": false,
+      "pill": "ok",
+      "a_downtrend": true,
+      "a_status": "down",
+      "last_bar": "2026-12-23 15:00:00",
+      "last_close": 2227.326,
+      "series": [
+        {
+          "date": "2026-12-10",
+          "status": "pending",
+          "label": "=",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 2339.31,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-11",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 2316.96,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-14",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 2322.64,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-15",
+          "status": "pending",
+          "label": "=",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 2329.16,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-16",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 2359.21,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-17",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 2366.47,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-18",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 2338.39,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-21",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 2365.32,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 2284.84,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 2227.33,
+          "a_downtrend": true,
+          "a_status": "down"
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "科创综指",
+      "symbol": "sh000680",
+      "label": "下跌",
+      "status": "down",
+      "risk_on": true,
+      "downtrend": true,
+      "pill": "bad",
+      "a_downtrend": true,
+      "a_status": "down",
+      "last_bar": "2026-12-23 15:00:00",
+      "last_close": 1436.35,
+      "series": [
+        {
+          "date": "2026-12-10",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 1571.07,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-11",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 1532.21,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-14",
+          "status": "ok",
+          "label": "-",
+          "risk_on": false,
+          "downtrend": false,
+          "close": 1524.44,
+          "a_downtrend": true,
+          "a_status": "down"
+        },
+        {
+          "date": "2026-12-15",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 1534.66,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-16",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 1536.26,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-17",
+          "status": "pending",
+          "label": "=",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 1536.58,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-18",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 1531.37,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-21",
+          "status": "pending",
+          "label": "=",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 1536.18,
+          "a_downtrend": false,
+          "a_status": "ok"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 1477.87,
+          "a_downtrend": true,
+          "a_status": "down"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "down",
+          "label": "下跌",
+          "risk_on": true,
+          "downtrend": true,
+          "close": 1436.35,
+          "a_downtrend": true,
+          "a_status": "down"
+        }
+      ],
+      "error": null
+    }
+  ]
+}
