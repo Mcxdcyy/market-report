@@ -8066,15 +8066,15 @@ def write_index_html() -> Path:
     gap: 4px 3px; flex: 0 1 auto; max-width: 68%; min-width: 0;
   }}
   .idx-cyc {{
-    font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
     white-space: nowrap; line-height: 1.3;
   }}
   .idx-cyc.ok {{ background: #ffebee; color: #c62828; }}
   .idx-cyc.bad {{ background: #e8f5e9; color: #2e7d32; }}
-  .idx-cyc-dot {{ color: var(--muted); font-weight: 700; font-size: 12px; }}
+  .idx-cyc-dot {{ color: var(--muted); font-weight: 700; font-size: 13px; }}
   @media (max-width: 360px) {{
     .idx-cycles {{ max-width: 64%; }}
-    .idx-cyc {{ font-size: 11px; padding: 3px 6px; }}
+    .idx-cyc {{ font-size: 12px; padding: 4px 8px; }}
   }}
   .idx-empty {{ color: var(--muted); font-size: 14px; padding: 20px; text-align: center; }}
   .tip {{
