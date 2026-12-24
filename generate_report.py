@@ -8047,7 +8047,7 @@ def write_index_html() -> Path:
   details.idx-month-block .idx-card {{
     border-radius: 10px;
   }}
-  .idx-card.featured {{ border-color: #0a84ff40; background: #f8fbff; }}
+  .idx-card.featured {{ border-color: #0a84ff40; background: var(--surface); }}
   .idx-card-row {{
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }}
