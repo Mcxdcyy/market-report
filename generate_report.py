@@ -8058,7 +8058,7 @@ def write_index_html() -> Path:
     font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
     background: #eef2f6; color: var(--sub);
   }}
-  .idx-badge.latest {{ background: #e8f3ff; color: #0a84ff; }}
+  .idx-badge.latest {{ background: #fff4e5; color: #b26a00; }}
   .idx-mode {{ font-size: 13px; color: var(--sub); margin-top: 4px; }}
   .idx-arrow {{ font-size: 12px; color: var(--accent); margin-top: 8px; font-weight: 600; }}
   .idx-cycles {{
