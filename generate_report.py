@@ -7769,12 +7769,36 @@ def build_context(as_of: datetime | pd.Timestamp | date | None = None) -> dict:
 _INDEX_PILL_RE = re.compile(r'<span class="pill[^"]*">([^<]+)</span>')
 
 
-def _index_cycles_from_html(text: str) -> tuple[str, str]:
-    """从当日已生成报表读取周期标签（不另造指标）。
+def _index_short_from_html(text: str) -> str:
+    """短期指数三档：正常 / 部分下跌 / 下跌。待次日确认归入正常。"""
+    pills = [t.strip() for t in _INDEX_PILL_RE.findall(text)]
+    for t in pills:
+        if t in ("指数趋势正常", "指数趋势正常（待次日确认）", "指数正常"):
+            return "正常"
+        if t == "指数异常-部分下跌通道":
+            return "部分下跌"
+        if t in ("指数风险-全下跌通道", "指数全下跌", "指数下跌通道"):
+            return "下跌"
+    if re.search(r'class="vol-mkt-sum[^"]*"[^>]*>指数趋势正常', text) or re.search(
+        r'class="vol-mkt-sum[^"]*"[^>]*>指数正常', text
+    ):
+        return "正常"
+    if re.search(r'class="vol-mkt-sum[^"]*"[^>]*>指数异常-部分下跌通道', text):
+        return "部分下跌"
+    if re.search(r'class="vol-mkt-sum[^"]*"[^>]*>指数风险-全下跌通道', text) or re.search(
+        r'class="vol-mkt-sum[^"]*"[^>]*>指数风险：全场极弱', text
+    ):
+        return "下跌"
+    return ""
+
+
+def _index_cycles_from_html(text: str) -> tuple[str, str, str]:
+    """从当日已生成报表读取三组标签（不另造指标）。
 
     宏观：表头「长期指数趋势-做多/做空周期」（旧页兼容「做多/做空周期」pill 或结论条）。
+    短期指数：正常 / 部分下跌 / 下跌（待次日确认归正常）。
     量能：模块1「量能-增量/缩量周期」（旧页兼容「增量/缩量周期」pill）。
-    返回短文案 ('做多'|'做空'|'', '增量'|'缩量'|'')；从未切换则宏观为空。
+    返回短文案 ('做多'|'做空'|'', '正常'|'部分下跌'|'下跌'|'', '增量'|'缩量'|'')。
     """
     macro = ""
     vol = ""
@@ -7793,7 +7817,8 @@ def _index_cycles_from_html(text: str) -> tuple[str, str]:
             macro = "做多"
         elif re.search(r'class="vol-mkt-sum[^"]*"[^>]*>做空周期：', text):
             macro = "做空"
-    return macro, vol
+    short = _index_short_from_html(text)
+    return macro, short, vol
 
 
 def write_index_html() -> Path:
@@ -7801,9 +7826,9 @@ def write_index_html() -> Path:
 
     当月（以最新报表所属月为准）日期平铺；非当月按月份折叠。
     名单以 docs/ 为准（含历史日）；根目录仅当月，不足则与 docs 去重合并。
-    每张日期卡右侧展示该日已有周期：宏观做多/做空、量能增量/缩量。
+    每张日期卡右侧展示该日已有三组：宏观做多/做空、短期指数正常/部分下跌/下跌、量能增量/缩量。
     """
-    reports: list[tuple[str, str, str, str, str, str]] = []  # mm, dd, fname, mode, macro, vol
+    reports: list[tuple[str, str, str, str, str, str, str]] = []  # mm, dd, fname, mode, macro, short, vol
     seen: set[str] = set()
     # docs/ 为 Pages 真源（含往月）；根目录补当日尚未 sync 的页
     candidates: list[Path] = []
@@ -7819,6 +7844,7 @@ def write_index_html() -> Path:
         seen.add(p.name)
         mode = ""
         macro = ""
+        short = ""
         vol = ""
         try:
             text = p.read_text(encoding="utf-8")
@@ -7827,20 +7853,26 @@ def write_index_html() -> Path:
                 mode = mm.group(1).strip()
                 if mode in ("待定", "—", "-"):
                     mode = ""
-            macro, vol = _index_cycles_from_html(text)
+            macro, short, vol = _index_cycles_from_html(text)
         except OSError:
             pass
-        reports.append((m.group(1), m.group(2), p.name, mode, macro, vol))
+        reports.append((m.group(1), m.group(2), p.name, mode, macro, short, vol))
 
     latest = reports[0] if reports else None
     bust = datetime.now().strftime("%Y%m%d%H%M")
 
-    def _cycle_html(macro: str, vol: str) -> str:
+    def _cycle_html(macro: str, short: str, vol: str) -> str:
         bits: list[str] = []
         if macro == "做多":
             bits.append('<span class="idx-cyc ok">做多</span>')
         elif macro == "做空":
             bits.append('<span class="idx-cyc bad">做空</span>')
+        if short == "正常":
+            bits.append('<span class="idx-cyc ok">正常</span>')
+        elif short == "部分下跌":
+            bits.append('<span class="idx-cyc bad">部分下跌</span>')
+        elif short == "下跌":
+            bits.append('<span class="idx-cyc bad">下跌</span>')
         if vol == "增量":
             bits.append('<span class="idx-cyc ok">增量</span>')
         elif vol == "缩量":
@@ -7848,18 +7880,26 @@ def write_index_html() -> Path:
         if not bits:
             return ""
         inner = '<span class="idx-cyc-dot">·</span>'.join(bits)
-        label = " · ".join(x for x in (macro, vol) if x)
+        label = " · ".join(x for x in (macro, short, vol) if x)
         return f'<div class="idx-cycles" aria-label="{label}">{inner}</div>'
 
     def _card_html(
-        mm: str, dd: str, fname: str, mode: str, macro: str, vol: str, *, featured: bool = False
+        mm: str,
+        dd: str,
+        fname: str,
+        mode: str,
+        macro: str,
+        short: str,
+        vol: str,
+        *,
+        featured: bool = False,
     ) -> str:
         label = f"{mm}/{dd}"
         badge = '<span class="idx-badge latest">最新</span>' if featured else ""
         mode_html = f'<div class="idx-mode">{mode}</div>' if mode else ""
         href = f"{fname}?v={bust}"
         feat = " featured" if featured else ""
-        cycles = _cycle_html(macro, vol)
+        cycles = _cycle_html(macro, short, vol)
         return (
             f'<a class="idx-card{feat}" href="{href}">'
             f'<div class="idx-card-row">'
@@ -7876,10 +7916,10 @@ def write_index_html() -> Path:
     # 按 (年, 月) 分组；文件名仅有 MM-DD，逆序时月份回跳（如 01→12）则年份 -1
     year = datetime.now().year
     prev_mm: int | None = None
-    groups: list[tuple[tuple[int, int], list[tuple[str, str, str, str, str, str]]]] = []
-    bucket: dict[tuple[int, int], list[tuple[str, str, str, str, str, str]]] = {}
+    groups: list[tuple[tuple[int, int], list[tuple[str, str, str, str, str, str, str]]]] = []
+    bucket: dict[tuple[int, int], list[tuple[str, str, str, str, str, str, str]]] = {}
     order: list[tuple[int, int]] = []
-    for mm, dd, fname, mode, macro, vol in reports:
+    for mm, dd, fname, mode, macro, short, vol in reports:
         mm_i = int(mm)
         if prev_mm is not None and mm_i > prev_mm:
             year -= 1
@@ -7888,7 +7928,7 @@ def write_index_html() -> Path:
         if key not in bucket:
             bucket[key] = []
             order.append(key)
-        bucket[key].append((mm, dd, fname, mode, macro, vol))
+        bucket[key].append((mm, dd, fname, mode, macro, short, vol))
     groups = [(k, bucket[k]) for k in order]
 
     sections: list[str] = []
@@ -7900,9 +7940,11 @@ def write_index_html() -> Path:
             y, mo = key
             is_current = key == current_key
             cards = []
-            for j, (mm, dd, fname, mode, macro, vol) in enumerate(items):
+            for j, (mm, dd, fname, mode, macro, short, vol) in enumerate(items):
                 cards.append(
-                    _card_html(mm, dd, fname, mode, macro, vol, featured=(i == 0 and j == 0))
+                    _card_html(
+                        mm, dd, fname, mode, macro, short, vol, featured=(i == 0 and j == 0)
+                    )
                 )
             cards_inner = "".join(cards)
             if is_current:
@@ -8021,18 +8063,18 @@ def write_index_html() -> Path:
   .idx-arrow {{ font-size: 12px; color: var(--accent); margin-top: 8px; font-weight: 600; }}
   .idx-cycles {{
     display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap;
-    gap: 4px; flex: 0 0 auto; max-width: 52%;
+    gap: 4px 3px; flex: 0 1 auto; max-width: 68%; min-width: 0;
   }}
   .idx-cyc {{
-    font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 999px;
     white-space: nowrap; line-height: 1.3;
   }}
   .idx-cyc.ok {{ background: #ffebee; color: #c62828; }}
   .idx-cyc.bad {{ background: #e8f5e9; color: #2e7d32; }}
   .idx-cyc-dot {{ color: var(--muted); font-weight: 700; font-size: 12px; }}
   @media (max-width: 360px) {{
-    .idx-cycles {{ max-width: 46%; }}
-    .idx-cyc {{ font-size: 11px; padding: 3px 7px; }}
+    .idx-cycles {{ max-width: 64%; }}
+    .idx-cyc {{ font-size: 11px; padding: 3px 6px; }}
   }}
   .idx-empty {{ color: var(--muted); font-size: 14px; padding: 20px; text-align: center; }}
   .tip {{
