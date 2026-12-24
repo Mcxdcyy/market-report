@@ -7766,13 +7766,44 @@ def build_context(as_of: datetime | pd.Timestamp | date | None = None) -> dict:
     }
 
 
+_INDEX_PILL_RE = re.compile(r'<span class="pill[^"]*">([^<]+)</span>')
+
+
+def _index_cycles_from_html(text: str) -> tuple[str, str]:
+    """从当日已生成报表读取周期标签（不另造指标）。
+
+    宏观：表头「长期指数趋势-做多/做空周期」（旧页兼容「做多/做空周期」pill 或结论条）。
+    量能：模块1「量能-增量/缩量周期」（旧页兼容「增量/缩量周期」pill）。
+    返回短文案 ('做多'|'做空'|'', '增量'|'缩量'|'')；从未切换则宏观为空。
+    """
+    macro = ""
+    vol = ""
+    for raw in _INDEX_PILL_RE.findall(text):
+        t = raw.strip()
+        if t in ("长期指数趋势-做多周期", "做多周期"):
+            macro = "做多"
+        elif t in ("长期指数趋势-做空周期", "做空周期"):
+            macro = "做空"
+        elif t in ("量能-增量周期", "增量周期") or t.startswith("增量周期-"):
+            vol = "增量"
+        elif t in ("量能-缩量周期", "缩量周期") or t.startswith("缩量周期-"):
+            vol = "缩量"
+    if not macro:
+        if re.search(r'class="vol-mkt-sum[^"]*"[^>]*>做多周期：', text):
+            macro = "做多"
+        elif re.search(r'class="vol-mkt-sum[^"]*"[^>]*>做空周期：', text):
+            macro = "做空"
+    return macro, vol
+
+
 def write_index_html() -> Path:
     """生成手机入口页 index.html，列出全部复盘报告。
 
     当月（以最新报表所属月为准）日期平铺；非当月按月份折叠。
     名单以 docs/ 为准（含历史日）；根目录仅当月，不足则与 docs 去重合并。
+    每张日期卡右侧展示该日已有周期：宏观做多/做空、量能增量/缩量。
     """
-    reports: list[tuple[str, str, str, str]] = []  # mm, dd, fname, mode
+    reports: list[tuple[str, str, str, str, str, str]] = []  # mm, dd, fname, mode, macro, vol
     seen: set[str] = set()
     # docs/ 为 Pages 真源（含往月）；根目录补当日尚未 sync 的页
     candidates: list[Path] = []
@@ -7787,6 +7818,8 @@ def write_index_html() -> Path:
             continue
         seen.add(p.name)
         mode = ""
+        macro = ""
+        vol = ""
         try:
             text = p.read_text(encoding="utf-8")
             mm = re.search(r'<div class="hero-mode">([^<]+)</div>', text)
@@ -7794,34 +7827,59 @@ def write_index_html() -> Path:
                 mode = mm.group(1).strip()
                 if mode in ("待定", "—", "-"):
                     mode = ""
+            macro, vol = _index_cycles_from_html(text)
         except OSError:
             pass
-        reports.append((m.group(1), m.group(2), p.name, mode))
+        reports.append((m.group(1), m.group(2), p.name, mode, macro, vol))
 
     latest = reports[0] if reports else None
     bust = datetime.now().strftime("%Y%m%d%H%M")
 
-    def _card_html(mm: str, dd: str, fname: str, mode: str, *, featured: bool = False) -> str:
+    def _cycle_html(macro: str, vol: str) -> str:
+        bits: list[str] = []
+        if macro == "做多":
+            bits.append('<span class="idx-cyc ok">做多</span>')
+        elif macro == "做空":
+            bits.append('<span class="idx-cyc bad">做空</span>')
+        if vol == "增量":
+            bits.append('<span class="idx-cyc ok">增量</span>')
+        elif vol == "缩量":
+            bits.append('<span class="idx-cyc bad">缩量</span>')
+        if not bits:
+            return ""
+        inner = '<span class="idx-cyc-dot">·</span>'.join(bits)
+        label = " · ".join(x for x in (macro, vol) if x)
+        return f'<div class="idx-cycles" aria-label="{label}">{inner}</div>'
+
+    def _card_html(
+        mm: str, dd: str, fname: str, mode: str, macro: str, vol: str, *, featured: bool = False
+    ) -> str:
         label = f"{mm}/{dd}"
         badge = '<span class="idx-badge latest">最新</span>' if featured else ""
         mode_html = f'<div class="idx-mode">{mode}</div>' if mode else ""
         href = f"{fname}?v={bust}"
         feat = " featured" if featured else ""
+        cycles = _cycle_html(macro, vol)
         return (
             f'<a class="idx-card{feat}" href="{href}">'
+            f'<div class="idx-card-row">'
+            f'<div class="idx-card-main">'
             f'<div class="idx-card-top"><span class="idx-date">{label}</span>{badge}</div>'
             f"{mode_html}"
             f'<div class="idx-arrow">查看 ›</div>'
+            f"</div>"
+            f"{cycles}"
+            f"</div>"
             f"</a>"
         )
 
     # 按 (年, 月) 分组；文件名仅有 MM-DD，逆序时月份回跳（如 01→12）则年份 -1
     year = datetime.now().year
     prev_mm: int | None = None
-    groups: list[tuple[tuple[int, int], list[tuple[str, str, str, str]]]] = []
-    bucket: dict[tuple[int, int], list[tuple[str, str, str, str]]] = {}
+    groups: list[tuple[tuple[int, int], list[tuple[str, str, str, str, str, str]]]] = []
+    bucket: dict[tuple[int, int], list[tuple[str, str, str, str, str, str]]] = {}
     order: list[tuple[int, int]] = []
-    for mm, dd, fname, mode in reports:
+    for mm, dd, fname, mode, macro, vol in reports:
         mm_i = int(mm)
         if prev_mm is not None and mm_i > prev_mm:
             year -= 1
@@ -7830,7 +7888,7 @@ def write_index_html() -> Path:
         if key not in bucket:
             bucket[key] = []
             order.append(key)
-        bucket[key].append((mm, dd, fname, mode))
+        bucket[key].append((mm, dd, fname, mode, macro, vol))
     groups = [(k, bucket[k]) for k in order]
 
     sections: list[str] = []
@@ -7842,9 +7900,9 @@ def write_index_html() -> Path:
             y, mo = key
             is_current = key == current_key
             cards = []
-            for j, (mm, dd, fname, mode) in enumerate(items):
+            for j, (mm, dd, fname, mode, macro, vol) in enumerate(items):
                 cards.append(
-                    _card_html(mm, dd, fname, mode, featured=(i == 0 and j == 0))
+                    _card_html(mm, dd, fname, mode, macro, vol, featured=(i == 0 and j == 0))
                 )
             cards_inner = "".join(cards)
             if is_current:
@@ -7948,6 +8006,10 @@ def write_index_html() -> Path:
     border-radius: 10px;
   }}
   .idx-card.featured {{ border-color: #0a84ff40; background: #f8fbff; }}
+  .idx-card-row {{
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }}
+  .idx-card-main {{ min-width: 0; flex: 1 1 auto; }}
   .idx-card-top {{ display: flex; align-items: center; gap: 8px; }}
   .idx-date {{ font-size: 18px; font-weight: 800; }}
   .idx-badge {{
@@ -7957,6 +8019,21 @@ def write_index_html() -> Path:
   .idx-badge.latest {{ background: #ffebee; color: #c62828; }}
   .idx-mode {{ font-size: 13px; color: var(--sub); margin-top: 4px; }}
   .idx-arrow {{ font-size: 12px; color: var(--accent); margin-top: 8px; font-weight: 600; }}
+  .idx-cycles {{
+    display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap;
+    gap: 4px; flex: 0 0 auto; max-width: 52%;
+  }}
+  .idx-cyc {{
+    font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    white-space: nowrap; line-height: 1.3;
+  }}
+  .idx-cyc.ok {{ background: #ffebee; color: #c62828; }}
+  .idx-cyc.bad {{ background: #e8f5e9; color: #2e7d32; }}
+  .idx-cyc-dot {{ color: var(--muted); font-weight: 700; font-size: 12px; }}
+  @media (max-width: 360px) {{
+    .idx-cycles {{ max-width: 46%; }}
+    .idx-cyc {{ font-size: 11px; padding: 3px 7px; }}
+  }}
   .idx-empty {{ color: var(--muted); font-size: 14px; padding: 20px; text-align: center; }}
   .tip {{
     margin-top: 16px; padding: 12px 14px; background: var(--surface);
