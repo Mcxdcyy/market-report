@@ -29,7 +29,7 @@ alwaysApply: true
 
 | # | 定稿 |
 |---|------|
-| 1 | **首页日期卡 · 三组周期标签**：每张日期卡展示该日已有三组——**宏观** `做多`/`做空`、**短期指数** `正常`/`部分下跌`/`下跌`、**量能** `增量`/`缩量`。实现：`generate_report.py` → `write_index_html` / `_index_cycles_from_html`（从当日已生成报表读取，不另造指标）。短期「指数趋势正常（待次日确认）」归入 `正常`。好=`ok` 红（`.idx-cyc.ok` `#ffebee`/`#c62828`）、不好=`bad` 绿（`.idx-cyc.bad` `#e8f5e9`/`#2e7d32`）。**禁止**漏组、改回只展示日期、或把待确认单独做成第四档短名。 |
+| 1 | **首页日期卡 · 三组周期标签**：每张日期卡展示该日已有三组——**宏观** `做多`/`做空`、**短期指数** `正常`/`部分下跌`/`全下跌`、**量能** `增量`/`缩量`。实现：`generate_report.py` → `write_index_html` / `_index_cycles_from_html`（从当日已生成报表读取，不另造指标）。短期「指数趋势正常（待次日确认）」归入 `正常`。好=`ok` 红（`.idx-cyc.ok` `#ffebee`/`#c62828`）、不好=`bad` 绿（`.idx-cyc.bad` `#e8f5e9`/`#2e7d32`）。**禁止**漏组、改回只展示日期、或把待确认单独做成第四档短名。 |
 | 2 | **周期 pill 放大（活值）**：`.idx-cyc` 为 `font-size: 13px`；`font-weight: 700`；`padding: 5px 10px`；`border-radius: 999px`；`line-height: 1.3`。`@media (max-width: 360px)`：`font-size: 12px`；`padding: 4px 8px`。**禁止**回潮更小旧档。 |
 | 3 | **最新卡白底**：`.idx-card.featured` 背景与其它卡同为 `background: var(--surface)`，使同一绿/红周期 pill 看起来同样大。保留蓝色 featured 描边（活值 `border-color: #0a84ff40`）。**禁止**回潮浅蓝色卡底 `#f8fbff`。 |
 | 4 | **「最新」徽标 · 琥珀**：`.idx-badge.latest` 为 `background: #fff4e5`；`color: #b26a00`，与增量红、缩量/做空绿、查看/featured 蓝区分。**禁止**回潮 `#ffebee`/`#c62828` 或蓝色。 |

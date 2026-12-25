@@ -7770,7 +7770,7 @@ _INDEX_PILL_RE = re.compile(r'<span class="pill[^"]*">([^<]+)</span>')
 
 
 def _index_short_from_html(text: str) -> str:
-    """短期指数三档：正常 / 部分下跌 / 下跌。待次日确认归入正常。"""
+    """短期指数三档：正常 / 部分下跌 / 全下跌。待次日确认归入正常。"""
     pills = [t.strip() for t in _INDEX_PILL_RE.findall(text)]
     for t in pills:
         if t in ("指数趋势正常", "指数趋势正常（待次日确认）", "指数正常"):
@@ -7778,7 +7778,7 @@ def _index_short_from_html(text: str) -> str:
         if t == "指数异常-部分下跌通道":
             return "部分下跌"
         if t in ("指数风险-全下跌通道", "指数全下跌", "指数下跌通道"):
-            return "下跌"
+            return "全下跌"
     if re.search(r'class="vol-mkt-sum[^"]*"[^>]*>指数趋势正常', text) or re.search(
         r'class="vol-mkt-sum[^"]*"[^>]*>指数正常', text
     ):
@@ -7788,7 +7788,7 @@ def _index_short_from_html(text: str) -> str:
     if re.search(r'class="vol-mkt-sum[^"]*"[^>]*>指数风险-全下跌通道', text) or re.search(
         r'class="vol-mkt-sum[^"]*"[^>]*>指数风险：全场极弱', text
     ):
-        return "下跌"
+        return "全下跌"
     return ""
 
 
@@ -7796,9 +7796,9 @@ def _index_cycles_from_html(text: str) -> tuple[str, str, str]:
     """从当日已生成报表读取三组标签（不另造指标）。
 
     宏观：表头「长期指数趋势-做多/做空周期」（旧页兼容「做多/做空周期」pill 或结论条）。
-    短期指数：正常 / 部分下跌 / 下跌（待次日确认归正常）。
+    短期指数：正常 / 部分下跌 / 全下跌（待次日确认归正常）。
     量能：模块1「量能-增量/缩量周期」（旧页兼容「增量/缩量周期」pill）。
-    返回短文案 ('做多'|'做空'|'', '正常'|'部分下跌'|'下跌'|'', '增量'|'缩量'|'')。
+    返回短文案 ('做多'|'做空'|'', '正常'|'部分下跌'|'全下跌'|'', '增量'|'缩量'|'')。
     """
     macro = ""
     vol = ""
@@ -7826,7 +7826,7 @@ def write_index_html() -> Path:
 
     当月（以最新报表所属月为准）日期平铺；非当月按月份折叠。
     名单以 docs/ 为准（含历史日）；根目录仅当月，不足则与 docs 去重合并。
-    每张日期卡右侧展示该日已有三组：宏观做多/做空、短期指数正常/部分下跌/下跌、量能增量/缩量。
+    每张日期卡右侧展示该日已有三组：宏观做多/做空、短期指数正常/部分下跌/全下跌、量能增量/缩量。
     """
     reports: list[tuple[str, str, str, str, str, str, str]] = []  # mm, dd, fname, mode, macro, short, vol
     seen: set[str] = set()
@@ -7871,8 +7871,8 @@ def write_index_html() -> Path:
             bits.append('<span class="idx-cyc ok">正常</span>')
         elif short == "部分下跌":
             bits.append('<span class="idx-cyc bad">部分下跌</span>')
-        elif short == "下跌":
-            bits.append('<span class="idx-cyc bad">下跌</span>')
+        elif short == "全下跌":
+            bits.append('<span class="idx-cyc bad">全下跌</span>')
         if vol == "增量":
             bits.append('<span class="idx-cyc ok">增量</span>')
         elif vol == "缩量":
